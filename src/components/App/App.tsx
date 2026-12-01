@@ -1,33 +1,26 @@
-import css from "./App.module.css";
-
-import type { Note } from "../../types/notes";
-import { fetchNotes } from "../../services/noteService";
+import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import ReactPaginateModule, { type ReactPaginateProps } from "react-paginate";
-import { useEffect, useState, type ComponentType } from "react";
+import { useDebouncedCallback } from "use-debounce";
 import toast, { Toaster } from "react-hot-toast";
+import { fetchNotes } from "../../services/noteService";
 import NoteList from "../NoteList/NoteList";
 import SearchBox from "../SearchBox/SearchBox";
+import Pagination from "../Pagination/Pagination";
+import Modal from "../Modal/Modal";
+import NoteForm from "../NoteForm/NoteForm";
+import css from "./App.module.css";
 
-type ModuleWithDefault<T> = { default: T };
-
-const ReactPaginate = (
-  ReactPaginateModule as unknown as ModuleWithDefault<
-    ComponentType<ReactPaginateProps>
-  >
-).default;
+const PER_PAGE = 12;
+const LOADING_TOAST_ID = "notes-loading";
 
 export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedNote, setSelectedNote] = useState<Note | null>(null);
-
-  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
   const { data, isLoading, isError, isSuccess } = useQuery({
-    queryKey: ["notes", query, currentPage],
-    queryFn: () => fetchNotes(query, currentPage, 10, "", "createdAt"),
-    enabled: query !== "",
+    queryKey: ["notes", search, currentPage],
+    queryFn: () => fetchNotes({ page: currentPage, perPage: PER_PAGE, search }),
     placeholderData: keepPreviousData,
   });
 
@@ -35,52 +28,56 @@ export default function App() {
   const totalPages = data?.totalPages ?? 0;
 
   useEffect(() => {
+    if (isLoading) {
+      toast.loading("Loading notes...", { id: LOADING_TOAST_ID });
+    } else {
+      toast.dismiss(LOADING_TOAST_ID);
+    }
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (isError) {
+      toast.error("Failed to load notes. Please try again later.");
+    }
+  }, [isError]);
+
+  useEffect(() => {
     if (isSuccess && data.notes.length === 0) {
-      toast.error("No notes found for your request.");
+      toast(search ? "No notes match your search." : "You have no notes yet.");
     }
-  }, [isSuccess, data]);
+  }, [isSuccess, data, search]);
 
-  const onSubmit = (newQuery: string) => {
-    if (!newQuery) {
-      toast.error("Please enter your search query.");
-      return;
-    }
-    setQuery(newQuery);
+  const handleSearch = useDebouncedCallback((value: string) => {
+    setSearch(value);
     setCurrentPage(1);
-  };
+  }, 500);
 
-  const onModalOpen = (note: Note) => {
-    setSelectedNote(note);
-    setIsModalOpen(true);
-  };
-
-  const onModalClose = () => {
-    setSelectedNote(null);
-    setIsModalOpen(false);
-  };
+  const openModal = () => setIsModalOpen(true);
+  const closeModal = () => setIsModalOpen(false);
 
   return (
     <div className={css.app}>
       <header className={css.toolbar}>
-        <SearchBox onSubmit={onSubmit} />
+        <SearchBox onChange={handleSearch} />
         {totalPages > 1 && (
-          <ReactPaginate
-            pageCount={totalPages}
-            pageRangeDisplayed={5}
-            marginPagesDisplayed={1}
-            onPageChange={({ selected }) => setCurrentPage(selected + 1)}
-            forcePage={currentPage - 1}
-            containerClassName={css.pagination}
-            activeClassName={css.active}
-            nextLabel="→"
-            previousLabel="←"
+          <Pagination
+            totalPages={totalPages}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
           />
         )}
-        <button className={css.button} onClick={() => setIsModalOpen(true)}>
+        <button className={css.button} onClick={openModal}>
           Create note +
         </button>
       </header>
-      <NoteList />
+
+      {notes.length > 0 && <NoteList notes={notes} />}
+
+      {isModalOpen && (
+        <Modal onClose={closeModal}>
+          <NoteForm onCancel={closeModal} />
+        </Modal>
+      )}
 
       <Toaster position="top-right" reverseOrder={false} />
     </div>

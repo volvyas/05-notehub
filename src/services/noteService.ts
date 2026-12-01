@@ -1,71 +1,45 @@
 import axios from "axios";
-import type { BaseNote, Note } from "../types/notes";
+import type { NewNote, Note } from "../types/note";
 
-const baseUrl = import.meta.env.VITE_BASE_URL;
-const apiKey = import.meta.env.VITE_TOKEN;
+const notehubApi = axios.create({
+  baseURL: import.meta.env.VITE_NOTEHUB_BASE_URL,
+  headers: {
+    Authorization: `Bearer ${import.meta.env.VITE_NOTEHUB_TOKEN}`,
+  },
+});
+
+export interface FetchNotesParams {
+  page: number;
+  perPage: number;
+  search?: string;
+}
 
 export interface FetchNotesResponse {
   notes: Note[];
   totalPages: number;
 }
 
-export async function fetchNotes(
-  query: string,
-  page: number,
-  perPage: number,
-  tag: string,
-  sortBy: string,
-): Promise<FetchNotesResponse> {
-  const response = await axios.get<FetchNotesResponse>(`${baseUrl}/notes`, {
+export async function fetchNotes({
+  page,
+  perPage,
+  search,
+}: FetchNotesParams): Promise<FetchNotesResponse> {
+  const { data } = await notehubApi.get<FetchNotesResponse>("/notes", {
     params: {
-      query,
       page,
-      perPage: perPage,
-      tag,
-      sortBy,
-    },
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
+      perPage,
+      ...(search ? { search } : {}),
     },
   });
-  return response.data;
+  return data;
 }
 
-export async function createNote(note: BaseNote): Promise<Note> {
-  const response = await axios.post<Note>(`${baseUrl}/notes`, {
-    params: { ...note },
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-    },
-  });
-  return response.data;
+export async function createNote(note: NewNote): Promise<Note> {
+  const { data } = await notehubApi.post<Note>("/notes", note);
+  return data;
 }
 
-export async function updateNote(note: Note): Promise<Note> {
-  const response = await axios.put<Note>(`${baseUrl}/notes/${note.id}`, {
-    params: { ...note },
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-    },
-  });
-  return response.data;
-}
-
-export async function patchNote(note: Note): Promise<Note> {
-  const response = await axios.patch<Note>(`${baseUrl}/notes/${note.id}`, {
-    params: { ...note },
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-    },
-  });
-  return response.data;
-}
-
-export async function deleteNote(note: Note): Promise<Note> {
-  const response = await axios.delete<Note>(`${baseUrl}/notes/${note.id}`, {
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-    },
-  });
-  return response.data;
+export async function deleteNote(id: Note["id"]): Promise<Note> {
+  const { data } = await notehubApi.delete<Note>(`/notes/${id}`);
+  return data;
 }

@@ -1,22 +1,45 @@
+import { useEffect, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import css from "./MovieModal.module.css";
-import type { Note } from "../../types/notes";
-import NoteForm from "../NoteForm/NoteForm";
+import css from "./Modal.module.css";
 
-export default function NoteModal({
-  note,
-  onClose,
-}: {
-  note: Note | null;
+interface ModalProps {
+  children: ReactNode;
   onClose: () => void;
-}) {
-  if (!note) {
-    return;
-  }
+}
+
+export default function Modal({ children, onClose }: ModalProps) {
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) {
+      onClose();
+    }
+  };
+
   return createPortal(
-    <div className={css.backdrop} role="dialog" aria-modal="true">
+    <div
+      className={css.backdrop}
+      role="dialog"
+      aria-modal="true"
+      onClick={handleBackdropClick}
+    >
       <div className={css.modal}>
-        <NoteForm />
+        {children}
         <button className={css.closeButton} onClick={onClose}>
           Close
         </button>
