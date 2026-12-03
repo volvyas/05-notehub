@@ -17,7 +17,7 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data, isLoading, isError, isSuccess } = useQuery({
+  const { data, isError, isSuccess, isFetching } = useQuery({
     queryKey: ["notes", search, currentPage],
     queryFn: () => fetchNotes({ page: currentPage, perPage: PER_PAGE, search }),
     placeholderData: keepPreviousData,
@@ -61,7 +61,7 @@ export default function App() {
           Create note +
         </button>
       </header>
-      {isLoading && <p>Loading notes...</p>}
+      {isFetching && <p>Loading notes...</p>}
       {notes.length > 0 && <NoteList notes={notes} />}
 
       {isModalOpen && (
