@@ -11,7 +11,6 @@ import NoteForm from "../NoteForm/NoteForm";
 import css from "./App.module.css";
 
 const PER_PAGE = 12;
-const LOADING_TOAST_ID = "notes-loading";
 
 export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,14 +25,6 @@ export default function App() {
 
   const notes = data?.notes ?? [];
   const totalPages = data?.totalPages ?? 0;
-
-  useEffect(() => {
-    if (isLoading) {
-      toast.loading("Loading notes...", { id: LOADING_TOAST_ID });
-    } else {
-      toast.dismiss(LOADING_TOAST_ID);
-    }
-  }, [isLoading]);
 
   useEffect(() => {
     if (isError) {
@@ -70,7 +61,7 @@ export default function App() {
           Create note +
         </button>
       </header>
-
+      {isLoading && <p>Loading notes...</p>}
       {notes.length > 0 && <NoteList notes={notes} />}
 
       {isModalOpen && (
